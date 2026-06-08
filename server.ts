@@ -16,6 +16,12 @@ import journalRoutes from './src/routes/journalRoutes';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
+const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+app.use(cors({
+  origin: frontendUrl, // <--- This allows your frontend to talk to your backend
+  credentials: true
+}));
 
 app.use(helmet());
 app.use(
