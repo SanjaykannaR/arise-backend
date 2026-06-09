@@ -71,7 +71,7 @@ async function fetchImageAsBase64(imageUrl: string): Promise<{ data: string; mim
 
 export async function estimateMealFromImage(imageUrl: string): Promise<MealEstimationResult> {
   const genAI = getGeminiClient();
-  const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+  const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
   const { data, mimeType } = await fetchImageAsBase64(imageUrl);
 
@@ -145,7 +145,7 @@ async function estimateViaCalorieNinjas(
 
 async function estimateMealFromTextViaGemini(description: string): Promise<MealEstimationResult> {
   const genAI = getGeminiClient();
-  const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+  const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
   const result = await model.generateContent(TEXT_ESTIMATION_PROMPT(description));
   return parseMealJson(result.response.text());
 }
