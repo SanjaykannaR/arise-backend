@@ -27,7 +27,8 @@ Respond with ONLY valid JSON (no markdown) in this exact shape:
 }`;
 
 function getGeminiClient(): GoogleGenerativeAI {
-  const apiKey = process.env.GEMINI_API_KEY;
+  // GOOGLE_API_KEY takes precedence for auth keys (AQ. prefix)
+  const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new AppError('Gemini API key not configured', 503, 'SERVICE_UNAVAILABLE');
   }
@@ -71,14 +72,23 @@ async function fetchImageAsBase64(imageUrl: string): Promise<{ data: string; mim
 
 export async function estimateMealFromImage(imageUrl: string): Promise<MealEstimationResult> {
   const genAI = getGeminiClient();
-  const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+  const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
   const { data, mimeType } = await fetchImageAsBase64(imageUrl);
 
-  const result = await model.generateContent([
-    MEAL_ESTIMATION_PROMPT,
-    { inlineData: { data, mimeType } },
-  ]);
+  let result;
+  try {
+    result = await model.generateContent([
+      MEAL_ESTIMATION_PROMPT,
+      { inlineData: { data, mimeType } },
+    ]);
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.includes('API_KEY') || msg.includes('auth') || msg.includes('permission') || msg.includes('quota')) {
+      throw new AppError(`Gemini API error: ${msg}`, 502, 'AI_SERVICE_ERROR');
+    }
+    throw new AppError(`AI service error: ${msg}`, 502, 'AI_SERVICE_ERROR');
+  }
 
   const text = result.response.text();
   return parseMealJson(text);
@@ -145,7 +155,18 @@ async function estimateViaCalorieNinjas(
 
 async function estimateMealFromTextViaGemini(description: string): Promise<MealEstimationResult> {
   const genAI = getGeminiClient();
-  const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
-  const result = await model.generateContent(TEXT_ESTIMATION_PROMPT(description));
+  const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+
+  let result;
+  try {
+    result = await model.generateContent(TEXT_ESTIMATION_PROMPT(description));
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.includes('API_KEY') || msg.includes('auth') || msg.includes('permission') || msg.includes('quota')) {
+      throw new AppError(`Gemini API error: ${msg}`, 502, 'AI_SERVICE_ERROR');
+    }
+    throw new AppError(`AI service error: ${msg}`, 502, 'AI_SERVICE_ERROR');
+  }
+
   return parseMealJson(result.response.text());
 }
