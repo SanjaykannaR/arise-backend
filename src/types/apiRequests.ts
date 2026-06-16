@@ -31,6 +31,12 @@ export const updateProfileSchema = z.object({
   avatar_url: z.string().url().optional().nullable(),
   unit_preference: unitPreferenceSchema.optional(),
   timezone: z.string().min(1).optional(),
+  weight_kg: z.number().positive().optional(),
+  height_cm: z.number().positive().optional(),
+  age: z.number().int().min(13).max(120).optional(),
+  sex: sexSchema.optional(),
+  activity_level: activityLevelSchema.optional(),
+  goal: goalSchema.optional(),
 });
 
 export const updateGoalsSchema = z.object({
